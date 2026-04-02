@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Solar Writerdeck — Build Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --ink: #1a1a18;
+    --ink-mid: #4a4a45;
+    --ink-soft: #8a8a82;
+    --ink-ghost: #c8c8c0;
+    --paper: #f5f3ee;
+    --paper-warm: #ede9e0;
+    --paper-dark: #e0dcd2;
+    --accent: #2d5a27;
+    --accent-light: #4a8f40;
+    --accent-bg: #edf4ec;
+    --warn: #8b4513;
+    --warn-bg: #fdf0e8;
+    --info: #1a4a6b;
+    --info-bg: #e8f1f8;
+    --radius: 4px;
+    --radius-lg: 8px;
+  }
+
+  html { font-size: 16px; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    min-height: 100vh;
+    line-height: 1.6;
+  }
+
+  /* ── HEADER ─────────────────────────────── */
+  header {
+    border-bottom: 1px solid var(--paper-dark);
+    background: var(--paper);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    padding: 0 24px;
+  }
+
+  .header-inner {
+    max-width: 780px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 16px 0;
+  }
+
+  .wordmark {
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    color: var(--ink);
+    text-transform: uppercase;
+    flex: 1;
+  }
+
+  .wordmark span {
+    color: var(--accent);
+  }
+
+  .progress-pill {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-soft);
+    background: var(--paper-warm);
+    border: 1px solid var(--paper-dark);
+    border-radius: 100px;
+    padding: 4px 12px;
+    letter-spacing: 0.04em;
+  }
+
+  .progress-pill span {
+    color: var(--accent);
+    font-weight: 500;
+  }
+
+  /* ── PROGRESS BAR ────────────────────────── */
+  .progress-track {
+    height: 2px;
+    background: var(--paper-dark);
+    position: relative;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: var(--accent);
+    transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+    width: 0%;
+  }
+
+  /* ── LAYOUT ──────────────────────────────── */
+  main {
+    max-width: 780px;
+    margin: 0 auto;
+    padding: 48px 24px 80px;
+  }
+
+  .intro {
+    margin-bottom: 48px;
+  }
+
+  .intro h1 {
+    font-family: 'DM Mono', monospace;
+    font-size: clamp(22px, 4vw, 30px);
+    font-weight: 300;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+    color: var(--ink);
+    margin-bottom: 12px;
+  }
+
+  .intro h1 em {
+    font-style: italic;
+    color: var(--accent);
+  }
+
+  .intro p {
+    font-size: 15px;
+    color: var(--ink-mid);
+    max-width: 520px;
+  }
+
+  /* ── PHASE CARDS ─────────────────────────── */
+  .phases { display: flex; flex-direction: column; gap: 2px; }
+
+  .phase {
+    background: var(--paper);
+    border: 1px solid var(--paper-dark);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  .phase.done {
+    background: var(--paper-warm);
+    border-color: var(--accent-bg);
+  }
+
+  .phase-header {
+    display: grid;
+    grid-template-columns: 40px 1fr auto auto;
+    align-items: center;
+    gap: 12px;
+    padding: 18px 20px;
+    cursor: pointer;
+    transition: background 0.15s;
+    user-select: none;
+  }
+
+  .phase-header:hover { background: var(--paper-warm); }
+  .phase.done .phase-header:hover { background: #e6eddf; }
+
+  .phase-badge {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: 1.5px solid var(--paper-dark);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--ink-soft);
+    background: var(--paper);
+    transition: all 0.3s;
+    flex-shrink: 0;
+  }
+
+  .phase.done .phase-badge {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+    font-size: 14px;
+  }
+
+  .phase-meta { min-width: 0; }
+
+  .phase-name {
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--ink);
+    line-height: 1.3;
+  }
+
+  .phase.done .phase-name {
+    text-decoration: line-through;
+    color: var(--ink-soft);
+  }
+
+  .phase-time {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-ghost);
+    margin-top: 2px;
+    letter-spacing: 0.03em;
+  }
+
+  .step-count {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-ghost);
+    letter-spacing: 0.03em;
+    white-space: nowrap;
+  }
+
+  .chevron {
+    width: 20px;
+    height: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--ink-ghost);
+    transition: transform 0.25s, color 0.15s;
+    flex-shrink: 0;
+  }
+
+  .chevron svg { display: block; }
+
+  .phase.open .chevron { transform: rotate(90deg); color: var(--ink-soft); }
+
+  /* ── PHASE BODY ──────────────────────────── */
+  .phase-body {
+    overflow: hidden;
+    max-height: 0;
+    transition: max-height 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .phase-body-inner {
+    border-top: 1px solid var(--paper-dark);
+    padding: 4px 0;
+  }
+
+  /* ── STEPS ───────────────────────────────── */
+  .step {
+    display: grid;
+    grid-template-columns: 40px 1fr;
+    gap: 12px;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--paper-warm);
+    transition: background 0.15s;
+    cursor: pointer;
+  }
+
+  .step:last-of-type { border-bottom: none; }
+  .step:hover { background: var(--paper-warm); }
+  .step.checked { background: var(--accent-bg); }
+  .step.checked:hover { background: #ddeedd; }
+
+  .step-check {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: 1.5px solid var(--ink-ghost);
+    margin-top: 2px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+    flex-shrink: 0;
+    justify-self: center;
+  }
+
+  .step.checked .step-check {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+
+  .step-check svg { display: none; }
+  .step.checked .step-check svg { display: block; }
+
+  .step-body { min-width: 0; }
+
+  .step-title {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--ink);
+    line-height: 1.3;
+    margin-bottom: 4px;
+  }
+
+  .step.checked .step-title {
+    text-decoration: line-through;
+    color: var(--ink-soft);
+  }
+
+  .step-desc {
+    font-size: 13px;
+    color: var(--ink-mid);
+    line-height: 1.55;
+  }
+
+  .step.checked .step-desc { color: var(--ink-ghost); }
+
+  .step-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    padding: 4px 10px;
+    border-radius: var(--radius);
+    margin-top: 8px;
+    line-height: 1.4;
+  }
+
+  .step-tag.warn {
+    background: var(--warn-bg);
+    color: var(--warn);
+    border: 1px solid #f5c9a0;
+  }
+
+  .step-tag.tip {
+    background: var(--info-bg);
+    color: var(--info);
+    border: 1px solid #b8d4e8;
+  }
+
+  /* ── PHASE FOOTER ────────────────────────── */
+  .phase-footer {
+    padding: 14px 20px;
+    border-top: 1px solid var(--paper-dark);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: var(--paper-warm);
+  }
+
+  .step-progress-text {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--ink-soft);
+  }
+
+  .step-progress-text span { color: var(--accent); font-weight: 500; }
+
+  .btn-complete {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    padding: 8px 18px;
+    border-radius: 100px;
+    border: 1.5px solid var(--accent);
+    background: var(--accent);
+    color: #fff;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.1s;
+    letter-spacing: 0.01em;
+  }
+
+  .btn-complete:hover { background: var(--accent-light); border-color: var(--accent-light); }
+  .btn-complete:active { transform: scale(0.97); }
+  .btn-complete:disabled {
+    background: var(--paper-dark);
+    border-color: var(--paper-dark);
+    color: var(--ink-ghost);
+    cursor: default;
+  }
+
+  .btn-undo {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    padding: 6px 12px;
+    border-radius: 100px;
+    border: 1px solid var(--paper-dark);
+    background: transparent;
+    color: var(--ink-soft);
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: 0.03em;
+  }
+
+  .btn-undo:hover { border-color: var(--ink-ghost); color: var(--ink-mid); }
+
+  /* ── COMPLETION BANNER ───────────────────── */
+  .done-banner {
+    display: none;
+    margin-top: 48px;
+    padding: 32px;
+    background: var(--accent);
+    border-radius: var(--radius-lg);
+    text-align: center;
+    color: #fff;
+  }
+
+  .done-banner.visible { display: block; }
+
+  .done-banner h2 {
+    font-family: 'DM Mono', monospace;
+    font-size: 20px;
+    font-weight: 300;
+    letter-spacing: -0.01em;
+    margin-bottom: 8px;
+  }
+
+  .done-banner p {
+    font-size: 14px;
+    opacity: 0.8;
+  }
+
+  /* ── RESPONSIVE ──────────────────────────── */
+  @media (max-width: 480px) {
+    main { padding: 32px 16px 60px; }
+    .header-inner { padding: 12px 0; }
+    header { padding: 0 16px; }
+    .phase-header { grid-template-columns: 36px 1fr auto; }
+    .step-count { display: none; }
+    .intro h1 { font-size: 20px; }
+  }
+
+  /* ── ANIMATIONS ──────────────────────────── */
+  @keyframes fadeSlideIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .phase {
+    animation: fadeSlideIn 0.4s ease both;
+  }
+
+  .phase:nth-child(1) { animation-delay: 0.05s; }
+  .phase:nth-child(2) { animation-delay: 0.1s; }
+  .phase:nth-child(3) { animation-delay: 0.15s; }
+  .phase:nth-child(4) { animation-delay: 0.2s; }
+  .phase:nth-child(5) { animation-delay: 0.25s; }
+  .phase:nth-child(6) { animation-delay: 0.3s; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="wordmark">Solar <span>Writerdeck</span> — Build Log</div>
+    <div class="progress-pill" id="progress-pill"><span id="progress-done">0</span> / 6 phases</div>
+  </div>
+  <div class="progress-track">
+    <div class="progress-fill" id="progress-fill"></div>
+  </div>
+</header>
+
+<main>
+  <div class="intro">
+    <h1>Your <em>build journal</em><br>starts here.</h1>
+    <p>Six phases, from parts order to first write session. Check off steps as you go — progress saves automatically in your browser.</p>
+  </div>
+
+  <div class="phases" id="phases"></div>
+
+  <div class="done-banner" id="done-banner">
+    <h2>Build complete.</h2>
+    <p>You now have a solar-powered writing machine. Go write something.</p>
+  </div>
+</main>
+
+<script>
+const DATA = [
+  {
+    id: "gather",
+    num: "01",
+    name: "Gather components",
+    time: "1–2 weeks",
+    steps: [
+      {
+        title: "Order the Pi and display",
+        desc: "Raspberry Pi Zero 2W + Waveshare 4.2\" B&W e-ink (400×300). Both available on Amazon or the Raspberry Pi store. Get a 16GB+ microSD card at the same time.",
+        tip: "Buy an extra microSD — you'll likely re-flash at least once during setup."
+      },
+      {
+        title: "Order the keyboard",
+        desc: "A 40% mechanical keyboard slim enough for the Switch case interior (~22cm wide). KPRepublic BM40 or any compact 40% USB-A keyboard works. Check depth before buying."
+      },
+      {
+        title: "Order the power hardware",
+        desc: "Waveshare Solar Power Manager (D), a flat 3.7V LiPo battery (3000–5000mAh), and a 5W flexible monocrystalline solar panel. The Waveshare board handles MPPT charging automatically."
+      },
+      {
+        title: "Order mounting supplies",
+        desc: "Right-angle 40-pin GPIO header, jumper wires, M2.5 standoffs and screws, adhesive velcro strips, small rocker switch, JST connector set, short USB-A to micro-USB cable.",
+        tip: "Search 'Raspberry Pi Zero starter hardware kit' — many sellers bundle most of these together cheaply."
+      }
+    ]
+  },
+  {
+    id: "flash",
+    num: "02",
+    name: "Flash and configure the Pi",
+    time: "2–3 hours",
+    steps: [
+      {
+        title: "Flash Raspberry Pi OS Lite",
+        desc: "Download Raspberry Pi Imager. Choose Pi OS Lite (64-bit). Before flashing, open Advanced Options and pre-configure your WiFi SSID/password and enable SSH. This saves significant setup time.",
+        tip: "Lite means no desktop — smaller, faster, and all you need for a dedicated writing device."
+      },
+      {
+        title: "Boot and update the OS",
+        desc: "Insert the SD card and power the Pi (via a USB adapter temporarily). SSH in and run: sudo apt update && sudo apt upgrade -y. Let it complete fully before the next step."
+      },
+      {
+        title: "Enable SPI interface",
+        desc: "Run sudo raspi-config → Interface Options → SPI → Enable. SPI is the communication protocol between the Pi and the e-ink display. Without it, the display won't respond at all.",
+        warn: "Don't skip this step. The display gives no error — it just stays blank. SPI must be enabled before installing any display drivers."
+      },
+      {
+        title: "Install Python dependencies",
+        desc: "Run: sudo apt install python3-pip python3-pil python3-numpy -y. Then: pip3 install RPi.GPIO spidev. These libraries handle the display rendering pipeline."
+      },
+      {
+        title: "Install Waveshare display drivers",
+        desc: "Clone the ZeroWriter repo: git clone https://github.com/zerowriter/zerowriter1. The e-Paper directory contains modified Waveshare drivers with the custom LUT that makes refresh speed acceptable."
+      },
+      {
+        title: "Test the display",
+        desc: "With the display wired up (see Phase 4 for GPIO wiring), run the example script from inside the e-Paper directory. You should see test content render on screen. Confirm before writing any custom software.",
+        tip: "If nothing appears: check SPI is enabled, check your wiring against the Waveshare pinout diagram, and confirm you're running the script as the pi user not root."
+      }
+    ]
+  },
+  {
+    id: "power",
+    num: "03",
+    name: "Build the power circuit",
+    time: "1–2 hours",
+    steps: [
+      {
+        title: "Connect LiPo to the charge controller",
+        desc: "The Waveshare Solar Power Manager has dedicated battery terminals labeled BAT. Connect your LiPo using a JST connector — match polarity exactly. Red = positive (+), black = negative (−).",
+        warn: "Double-check polarity before connecting power. Reversed polarity can destroy both the battery and the charge controller board instantly."
+      },
+      {
+        title: "Connect the solar panel",
+        desc: "The Waveshare board has a solar input terminal labeled SOLAR_IN. Connect your flexible panel's leads here. Input voltage should be 4.8–6V — a standard 5V 5W panel is correct. The board handles MPPT automatically."
+      },
+      {
+        title: "Wire the output to the Pi",
+        desc: "The board outputs regulated 5V USB. Use your short USB-A to micro-USB cable to connect the board's USB output port to the Pi's power input (PWR port, not USB)."
+      },
+      {
+        title: "Add the power switch",
+        desc: "Inline a small rocker switch on the battery's positive lead between the battery and the charge controller. This gives you a hard power cutoff without draining the battery when the device is stored."
+      },
+      {
+        title: "Test the full power circuit",
+        desc: "With the solar panel in daylight, confirm the controller's charge indicator LED activates. Then flip the rocker switch and confirm the Pi boots successfully from battery alone.",
+        tip: "Do this before installing everything in the case. Troubleshooting a power circuit that's already mounted is significantly harder."
+      }
+    ]
+  },
+  {
+    id: "solder",
+    num: "04",
+    name: "Solder the GPIO header",
+    time: "30–60 min",
+    steps: [
+      {
+        title: "Solder right-angle header pins to the Pi",
+        desc: "The Pi Zero 2W ships without header pins. Solder the right-angle 40-pin header so the connector sits parallel to the board. This keeps the overall profile low — critical for fitting inside the Switch case.",
+        warn: "This is the highest-risk step. If you haven't soldered before, practice on a spare board or component strip first. Cold joints here cause intermittent display failures that are very hard to debug."
+      },
+      {
+        title: "Verify pin 1 orientation",
+        desc: "Pin 1 is marked on the Pi's PCB silkscreen (a small square pad or triangle). The right-angle header should point toward the edge of the board, not toward the center. Getting this backwards means your display wiring will be completely wrong."
+      },
+      {
+        title: "Wire the display via SPI jumpers",
+        desc: "Connect the Waveshare 4.2\" display to the Pi using jumper wires. Pins required: BUSY → GPIO 24, RST → GPIO 17, DC → GPIO 25, CS → GPIO 8, CLK → GPIO 11 (SCLK), DIN → GPIO 10 (MOSI), GND → GND, VCC → 3.3V. The ZeroWriter repo has a wiring diagram.",
+        tip: "Label your jumper wires with small tape flags before connecting — rewiring a finished build is tedious."
+      }
+    ]
+  },
+  {
+    id: "case",
+    num: "05",
+    name: "Fit everything into the Switch case",
+    time: "1–2 hours",
+    steps: [
+      {
+        title: "Dry-fit all components before mounting",
+        desc: "Lay all components inside the open case without attaching anything. The keyboard takes the largest footprint. Confirm the Pi, battery, charge controller, and cables can all fit without the case being unable to close.",
+        tip: "Take a photo of your dry-fit layout before you start mounting. You'll refer to it."
+      },
+      {
+        title: "Mount the Pi with standoffs",
+        desc: "Use M2.5 standoffs to mount the Pi to a small piece of MDF or acrylic cut to fit the case's lower section. This prevents the Pi from shorting against any metal components and makes the assembly modular."
+      },
+      {
+        title: "Mount the e-ink display inside the lid",
+        desc: "Attach the Waveshare display to the inside face of the lid using foam adhesive tape. Position it so it's fully visible when the case is open. Run the ribbon/jumper cable through the hinge area with enough slack to open fully."
+      },
+      {
+        title: "Secure the battery and charge controller",
+        desc: "A flat LiPo fits well in the space below or beside the keyboard. Use adhesive velcro so it can be removed if needed. Mount the charge controller nearby with standoffs or velcro — it should be accessible but not in the keyboard's footprint."
+      },
+      {
+        title: "Adhere the solar panel to the lid exterior",
+        desc: "Flexible monocrystalline panels have adhesive backing. Apply the panel to the outside of the Switch case lid. Route the cable through a small notch filed at the case edge near the hinge.",
+        warn: "Test your cable routing with the case opening and closing before final adhesion. The cable must have enough slack at every angle — too tight and it will pull free or break."
+      },
+      {
+        title: "Mount the power switch at the case edge",
+        desc: "File or drill a small slot at the case edge for the rocker switch. Hot glue secures it from inside. The switch should be accessible without opening the case."
+      },
+      {
+        title: "Cable management and close test",
+        desc: "Use small adhesive cable clips to route all wires flat against the case interior. The case must zip fully closed without any cable catching. Iteratively adjust until it closes clean."
+      }
+    ]
+  },
+  {
+    id: "software",
+    num: "06",
+    name: "Install and configure software",
+    time: "2–4 hours",
+    steps: [
+      {
+        title: "Get ZeroWriter running",
+        desc: "The main application is at e-Paper/RaspberryPiJetsonNano/python/examples/main.py in the ZeroWriter repo. Run it with python3 main.py and confirm keystrokes appear on the display."
+      },
+      {
+        title: "Configure auto-launch on boot",
+        desc: "Create a systemd service file so the app launches automatically on power-on. In /etc/systemd/system/writer.service, set ExecStart to your python3 command, WorkingDirectory to the repo path, and Restart=always. Enable with: sudo systemctl enable writer.",
+        tip: "This makes the device feel like an appliance — flip the switch, and it's ready to write in under a minute."
+      },
+      {
+        title: "Set up auto-save",
+        desc: "Ensure the app writes to a plain .txt or .md file at regular intervals — every keystroke, or at minimum every 30 seconds. The ZeroWriter application does this by default. Plain text files survive crashes and are trivially portable."
+      },
+      {
+        title: "Disable unnecessary services",
+        desc: "Run: sudo systemctl disable bluetooth avahi-daemon triggerhappy. In /boot/config.txt, add: dtoverlay=disable-wifi (if you won't use WiFi), disable_camera_led=1. Each disabled service shortens boot time and reduces power draw.",
+        warn: "Don't disable WiFi if you plan to SSH in to retrieve files — use a USB OTG adapter and rsync instead if you want truly offline operation."
+      },
+      {
+        title: "Test the full loop end-to-end",
+        desc: "Write several paragraphs, power off via the rocker switch, power back on, confirm the file persists and the app relaunches correctly. Leave the device in sunlight and verify the solar panel charges the battery — the Waveshare board's LED will confirm charge activity."
+      },
+      {
+        title: "Set up file retrieval",
+        desc: "Choose your preferred method: SSH + scp over WiFi (simplest), or a USB OTG adapter with rsync to a flash drive (fully offline). Test at least one method completely before your first real writing session.",
+        tip: "Create a simple bash alias or script on the Pi that copies all .txt files to a /export folder on mount — makes retrieval one command."
+      }
+    ]
+  }
+];
+
+// ── STATE ─────────────────────────────────────────────
+const STORAGE_KEY = 'writerdeck-build-v1';
+
+function loadState() {
+  try {
+    return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+  } catch { return {}; }
+}
+
+function saveState(state) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+let state = loadState();
+// state = { phaseId: { done: bool, steps: Set<index> } }
+
+function getPhaseState(id) {
+  if (!state[id]) state[id] = { done: false, steps: [] };
+  return state[id];
+}
+
+// ── RENDER ────────────────────────────────────────────
+function render() {
+  const container = document.getElementById('phases');
+  container.innerHTML = '';
+
+  DATA.forEach((phase, pi) => {
+    const ps = getPhaseState(phase.id);
+    const checkedSteps = new Set(ps.steps || []);
+    const allChecked = checkedSteps.size === phase.steps.length;
+
+    const phaseEl = document.createElement('div');
+    phaseEl.className = 'phase' + (ps.done ? ' done' : '');
+    phaseEl.id = 'phase-' + phase.id;
+
+    phaseEl.innerHTML = `
+      <div class="phase-header" onclick="togglePhase('${phase.id}')">
+        <div class="phase-badge">${ps.done ? '✓' : phase.num}</div>
+        <div class="phase-meta">
+          <div class="phase-name">${phase.name}</div>
+          <div class="phase-time">${phase.time}</div>
+        </div>
+        <div class="step-count">${checkedSteps.size}/${phase.steps.length} steps</div>
+        <div class="chevron">
+          <svg width="8" height="12" viewBox="0 0 8 12" fill="none">
+            <path d="M1.5 1.5L6.5 6L1.5 10.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+      </div>
+      <div class="phase-body" id="body-${phase.id}">
+        <div class="phase-body-inner">
+          ${phase.steps.map((step, si) => `
+            <div class="step${checkedSteps.has(si) ? ' checked' : ''}" onclick="toggleStep('${phase.id}', ${si})">
+              <div style="display:flex;align-items:flex-start;padding-top:2px;">
+                <div class="step-check">
+                  <svg width="10" height="8" viewBox="0 0 10 8" fill="none">
+                    <path d="M1 4L3.8 7L9 1" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                </div>
+              </div>
+              <div class="step-body">
+                <div class="step-title">${step.title}</div>
+                <div class="step-desc">${step.desc}</div>
+                ${step.warn ? `<div class="step-tag warn">⚠ ${step.warn}</div>` : ''}
+                ${step.tip ? `<div class="step-tag tip">→ ${step.tip}</div>` : ''}
+              </div>
+            </div>
+          `).join('')}
+          <div class="phase-footer">
+            <div class="step-progress-text">
+              <span>${checkedSteps.size}</span> of ${phase.steps.length} steps done
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;">
+              ${ps.done ? `<button class="btn-undo" onclick="undoPhase('${phase.id}', event)">Undo</button>` : ''}
+              <button class="btn-complete" id="btn-${phase.id}"
+                onclick="completePhase('${phase.id}', event)"
+                ${ps.done ? 'disabled' : ''}>
+                ${ps.done ? 'Complete' : 'Mark phase complete'}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    container.appendChild(phaseEl);
+  });
+
+  updateGlobalProgress();
+  restoreOpenPhases();
+}
+
+// ── INTERACTIONS ──────────────────────────────────────
+const openPhases = new Set();
+
+function togglePhase(id) {
+  const body = document.getElementById('body-' + id);
+  const phaseEl = document.getElementById('phase-' + id);
+  if (openPhases.has(id)) {
+    openPhases.delete(id);
+    body.style.maxHeight = '0';
+    phaseEl.classList.remove('open');
+  } else {
+    openPhases.add(id);
+    body.style.maxHeight = body.scrollHeight + 'px';
+    phaseEl.classList.add('open');
+  }
+}
+
+function restoreOpenPhases() {
+  openPhases.forEach(id => {
+    const body = document.getElementById('body-' + id);
+    const phaseEl = document.getElementById('phase-' + id);
+    if (body && phaseEl) {
+      body.style.maxHeight = body.scrollHeight + 'px';
+      phaseEl.classList.add('open');
+    }
+  });
+}
+
+function toggleStep(phaseId, stepIndex) {
+  const ps = getPhaseState(phaseId);
+  const steps = new Set(ps.steps || []);
+  if (steps.has(stepIndex)) {
+    steps.delete(stepIndex);
+  } else {
+    steps.add(stepIndex);
+  }
+  ps.steps = Array.from(steps);
+  state[phaseId] = ps;
+  saveState(state);
+
+  // Update step count display without full re-render
+  const phase = DATA.find(p => p.id === phaseId);
+  const phaseEl = document.getElementById('phase-' + phaseId);
+  const stepCountEl = phaseEl.querySelector('.step-count');
+  if (stepCountEl) stepCountEl.textContent = steps.size + '/' + phase.steps.length + ' steps';
+
+  const footerText = phaseEl.querySelector('.step-progress-text');
+  if (footerText) footerText.innerHTML = `<span>${steps.size}</span> of ${phase.steps.length} steps done`;
+
+  const stepEls = phaseEl.querySelectorAll('.step');
+  stepEls[stepIndex].classList.toggle('checked', steps.has(stepIndex));
+
+  updateGlobalProgress();
+
+  // Re-expand to correct maxHeight after content change
+  const body = document.getElementById('body-' + phaseId);
+  if (openPhases.has(phaseId)) body.style.maxHeight = body.scrollHeight + 'px';
+}
+
+function completePhase(id, e) {
+  e.stopPropagation();
+  const ps = getPhaseState(id);
+  ps.done = true;
+  // Auto-check all steps
+  const phase = DATA.find(p => p.id === id);
+  ps.steps = phase.steps.map((_, i) => i);
+  state[id] = ps;
+  saveState(state);
+
+  // Close this phase, open next
+  openPhases.delete(id);
+  const phaseIndex = DATA.findIndex(p => p.id === id);
+  if (phaseIndex < DATA.length - 1) {
+    openPhases.add(DATA[phaseIndex + 1].id);
+  }
+
+  render();
+}
+
+function undoPhase(id, e) {
+  e.stopPropagation();
+  const ps = getPhaseState(id);
+  ps.done = false;
+  state[id] = ps;
+  saveState(state);
+  render();
+}
+
+function updateGlobalProgress() {
+  const doneCount = DATA.filter(p => getPhaseState(p.id).done).length;
+  const pct = (doneCount / DATA.length) * 100;
+  document.getElementById('progress-fill').style.width = pct + '%';
+  document.getElementById('progress-done').textContent = doneCount;
+
+  const banner = document.getElementById('done-banner');
+  if (doneCount === DATA.length) {
+    banner.classList.add('visible');
+  } else {
+    banner.classList.remove('visible');
+  }
+}
+
+// ── INIT ──────────────────────────────────────────────
+// Auto-open first incomplete phase on load
+const firstIncomplete = DATA.find(p => !getPhaseState(p.id).done);
+if (firstIncomplete) openPhases.add(firstIncomplete.id);
+
+render();
+</script>
+</body>
+</html>
